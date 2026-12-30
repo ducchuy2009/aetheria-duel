@@ -5,14 +5,19 @@ const tally = a => a.reduce((o, id) => (o[id] = (o[id] || 0) + 1, o), {});
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let S, last, view = 'map', sel = null, ask = null, busy = false, quit = false, q = '', kind = '', note = '', seen = null;
 
-const fresh = () => ({ own: {}, deck: [], wins: [], lp: 4000, use: 'mine', G: null, foe: null, result: null });
+const foeBy = id => FOES.find(f => f.id === id);
+const fresh = () => ({ level: 0, own: {}, deck: [], wins: [], lp: 4000, use: 'mine', G: null, foe: null, result: null });
+// Nhận cả tiến trình của bản cũ: đổi mã lá trùng tên, trùm cũ 'god' nay là 'bo6', mỗi lá tối đa 3 bản
 function load(d) {
-  const s = { ...fresh(), ...d }; s.deck = s.deck.filter(id => C[id]);
-  for (const id in s.own) if (!C[id]) delete s.own[id];
+  const s = { ...fresh(), ...d }, now = id => ALIAS[id] || id, boss = x => x === 'god' ? 'bo6' : x, own = {}, n = {};
+  for (const [id, k] of Object.entries(s.own)) if (C[now(id)]) own[now(id)] = Math.min(3, (own[now(id)] || 0) + k);
+  s.own = own; s.deck = s.deck.map(now).filter(id => C[id] && (n[id] = (n[id] || 0) + 1) <= (own[id] || 0));
+  s.wins = [...new Set(s.wins.map(boss))]; s.use = boss(s.use); s.foe = boss(s.foe); if (!foeBy(s.foe)?.levels?.[s.level]) s.level = 0;
+  if (s.G) s.G = JSON.parse(JSON.stringify(s.G).replace(/"((?:DK\d|GOD)-\w+)"/g, (_, id) => `"${now(id)}"`));
   return s;
 }
 const save = () => { last = JSON.stringify(S); try { localStorage.setItem(KEY, last); } catch {} };
-const foe = () => FOES.find(f => f.id === S.foe);
+const foe = () => foeBy(S.foe), foeDeck = () => foe().levels?.[S.level]?.deck || foe().deck;
 const rank = id => C[id].rar * 10000 + (C[id].god ? 9000 : C[id].atk || 0);
 const byRank = a => [...new Set(a)].sort((x, y) => rank(y) - rank(x));
 const MIN = 40, MAX = 60;
@@ -26,16 +31,16 @@ function settle() {
   const G = S.G; if (!G || G.over === null || S.result) return;
   const gain = id => { S.own[id] = (S.own[id] || 0) + 1; return C[id].name; }, space = id => (S.own[id] || 0) < 3;
   if (G.over === 0) {
-    const f = foe(), ante = byRank(f.deck).find(space), got = [];
+    const f = foe(), ante = byRank(foeDeck()).find(space), got = [];
     if (ante) got.push(gain(ante));
-    for (const id of shuffle([...f.deck])) if (got.length < 4 && !C[id].god && space(id)) got.push(gain(id));
+    for (const id of shuffle([...foeDeck(), ...RAW.filter(c => c.reserve && c.deck === f.id).map(c => c.id)])) if (got.length < 4 && !C[id].god && space(id)) got.push(gain(id));
     const first = !S.wins.includes(f.id); if (first) S.wins.push(f.id);
     S.result = { win: true, text: (got.length ? `Bạn nhận: ${got.join(', ')}. ` : 'Bạn đã có đủ bài của người này. ') + (first ? `Giờ bạn dùng được cả bộ bài của ${f.name}.` : '') };
   } else if (!S.deck.length) S.result = { win: false, text: 'Bộ của bạn đang trống nên không mất lá nào.' };
   else {
     const lost = byRank(S.deck)[0];
     S.deck.splice(S.deck.indexOf(lost), 1); if (!--S.own[lost]) delete S.own[lost];
-    const sub = shuffle(Object.keys(C).filter(id => C[id].rar <= 2 && !C[id].extra && space(id) && id !== lost))[0];
+    const sub = shuffle(Object.keys(C).filter(id => C[id].rar <= 2 && !C[id].token && !C[id].extra && space(id) && id !== lost))[0];
     if (sub) { gain(sub); if (mainOf(S.deck) < MAX) S.deck.push(sub); }
     S.result = { win: false, text: `Bạn mất ${C[lost].name}.` + (sub ? ` Được bù ${C[sub].name}.` : '') };
   }
@@ -49,7 +54,7 @@ function startView() {
   }).join('')}</main>`;
 }
 function mapView() {
-  const won = S.wins.filter(x => x !== 'god').length, ok = S.use !== 'mine' || legal(), n = mainOf(S.deck);
+  const won = S.wins.filter(x => x !== 'bo6').length, ok = S.use !== 'mine' || legal(), n = mainOf(S.deck);
   return `<header class="row sp"><div><h1>Aetheria Duel</h1><p>Thắng đủ năm bộ bài để đối mặt Tam Thần.</p></div>
   <div class="row">${btn('build', 'Xây bộ bài')}${btn('art', 'Ảnh của tôi')}${btn('rules', 'Luật chơi')}</div></header>
   <div class="row"><span>LP khởi đầu</span><span class="seg row">${[4000, 8000].map(x => btn('lp:' + x, x, '', false, `aria-pressed="${S.lp === x}"`)).join('')}</span>
@@ -58,7 +63,7 @@ function mapView() {
   <main class="foes">${FOES.map(f => {
     const lock = f.boss && won < FOES.length - 1, done = S.wins.includes(f.id);
     return `<article class="foe ${f.boss ? 'boss' : ''}"><div class="pic">${art(C[f.lead])}${done ? '<span class="seal">Đã thắng</span>' : ''}</div>
-    <div class="in"><h2>${f.name}</h2><p>${f.say}</p><small>${DECKS.find(d => d.id === f.id).desc}</small>${btn('duel:' + f.id, lock ? `Cần thắng 5 bộ, đang có ${won}` : done ? 'Đấu lại' : 'Thách đấu', 'go', lock || !ok)}</div></article>`;
+    <div class="in"><h2>${f.name}</h2><p>${f.say}</p><small>${DECKS.find(d => d.id === f.id).desc}</small>${f.levels ? `<label class="row">Độ khó <select id="level">${f.levels.map((l, i) => `<option value="${i}" ${i === S.level ? 'selected' : ''}>${l.name}${['', ' (1 Thần)', ' (3 Thần)', ' (3 Thần, dồn dập)'][i]}</option>`).join('')}</select></label>` : ''}${btn('duel:' + f.id, lock ? `Cần thắng 5 bộ, đang có ${won}` : done ? 'Đấu lại' : 'Thách đấu', 'go', lock || !ok)}</div></article>`;
   }).join('')}</main>`;
 }
 function listView() {
@@ -87,8 +92,8 @@ function artView() {
 
 // --- bàn đấu
 const SIGIL = ATTR_SVG.divine;
-const FRAME = { normal: 'Thường', effect: 'Hiệu ứng', ritual: 'Nghi thức', fusion: 'Dung hợp', divine: 'Thần' };
-const SUB = { spell_normal: 'Phép thường', spell_quick: 'Phép nhanh', spell_equip: 'Trang bị', spell_field: 'Môi trường', spell_ritual: 'Nghi thức', trap_normal: 'Bẫy thường', trap_counter: 'Phản công' };
+const FRAME = { normal: 'Thường', effect: 'Hiệu ứng', ritual: 'Nghi thức', fusion: 'Dung hợp', divine: 'Thần', token: 'Token' };
+const SUB = { spell_normal: 'Phép thường', spell_quick: 'Phép nhanh', spell_equip: 'Trang bị', spell_field: 'Môi trường', spell_ritual: 'Nghi thức', trap_normal: 'Bẫy thường', trap_counter: 'Phản công', spell_continuous: 'Liên tục', trap_continuous: 'Bẫy liên tục' };
 const optAt = (z, s, i) => ask ? ask.opts.findIndex(r => r.z === z && r.s === s && r.i === i) : -1;
 function mini(id, a, { cls = '', foot = '', tone = '', name = true, label = '' } = {}) {
   const c = C[id];
@@ -134,7 +139,7 @@ function stZone(p, list) {
   return `<div class="zone st">${flank(p, 'extra', 'deck', s.st.map((x, i) => {
     if (!x) return '<div class="slot"></div>';
     const a = `sel:st:${p}:${i}`, cls = mark('st', p, i, list.some(y => y.z === 'st' && y.i === i));
-    return `<div class="slot">${p && !x.up ? backCard(a, cls, 'Phép hoặc bẫy úp của đối thủ') : mini(x.id, a, { cls: cls + (x.up ? '' : ' dim'), name: false, foot: x.up ? 'Gắn' : 'Úp' })}</div>`;
+    return `<div class="slot">${p && !x.up ? backCard(a, cls, 'Phép hoặc bẫy úp của đối thủ') : mini(x.id, a, { cls: cls + (x.up ? '' : ' dim'), name: false, foot: x.eq ? 'Gắn' : x.up ? 'Mở' : 'Úp' })}</div>`;
   }).join(''))}</div>`;
 }
 function who(p) {
@@ -165,6 +170,7 @@ function hint(list) {
 }
 const WHERE = { hand: 'Trên tay', deck: 'Bộ bài', grave: 'Mộ', extra: 'Bộ phụ', mon: 'Trên sân', st: 'Trên sân', field: 'Môi trường' };
 function askView() {
+  if (ask.menu) return `<p class="hint" role="status">${ask.text}</p>${ask.menu.map((t, i) => btn('menu:' + i, t, 'go')).join('')}`;
   if (ask.max) return `<p class="hint">Trả bao nhiêu LP? Mỗi LP đổi lấy 1 ATK.</p><label>LP trả: <b id="amtv">${ask.v}</b><br><input type="range" id="amt" min="100" max="${ask.max}" step="100" value="${ask.v}" style="width:100%"></label><div class="row">${btn('amount', 'Xác nhận', 'go')}${btn('skip', 'Thôi')}</div>`;
   const known = r => r.up || r.s === 0 || r.z === 'grave', tip = ask.opts.length === 1 && known(ask.opts[0]) ? full(ask.opts[0].id) : '';
   return `<p class="hint" role="status">${ask.text}</p><div class="row">${ask.done(ask.got.map(i => ask.opts[i])) ? btn('done', 'Xác nhận', 'go') : ''}${ask.opt ? btn('skip', 'Không') : ''}</div>
@@ -232,6 +238,7 @@ function render() {
 H.tick = async () => { render(); await wait(S.G.turn ? 700 : 420); };
 H.show = async (id, p) => { render(); if (!calm.matches) reveal(`<div>${full(id)}</div>`, 1000); await wait(p ? 1050 : 650); };
 H.pick = (opts, o) => new Promise(r => { sel = null; ask = { opts, ...o, got: [], r }; render(); });
+H.menu = (text, menu) => new Promise(r => { sel = null; ask = { text, menu, opts: [], got: [], r }; render(); });
 H.amount = max => new Promise(r => { sel = null; ask = { max, v: Math.min(500, max), opts: [], got: [], r }; render(); });
 H.strike = async (p, i, j) => {
   render();
@@ -250,14 +257,14 @@ async function act(fn) {
 }
 function start(id) {
   S.foe = id; S.result = null; sel = null; quit = false; seen = null;
-  S.G = newGame(S.use === 'mine' ? S.deck : FOES.find(f => f.id === S.use).deck, foe().deck, S.lp, ['Bạn', foe().name]);
+  S.G = newGame(S.use === 'mine' ? S.deck : foeBy(S.use).deck, foeDeck(), S.lp, ['Bạn', foe().name + (S.level && foe().levels ? ` (${foe().levels[S.level].name})` : '')]);
   save(); scrollTo(0, 0); act(() => startTurn(S.G));
 }
 function answer(v) { const { r } = ask; ask = null; render(); r(v); }
 function showCards(title, ids) { $('viewBody').innerHTML = `<h2>${title}</h2><div class="opts">${ids.map(id => mini(id, 'look:' + id, { foot: foot(C[id]) })).join('') || '<p>Trống.</p>'}</div>`; if (!$('view').open) $('view').showModal(); }
 const DO = {
   rules: () => $('rules').showModal(),
-  begin: id => { const d = FOES.find(f => f.id === id).deck; S.own = tally(d); S.deck = [...d]; save(); render(); scrollTo(0, 0); $('rules').showModal(); },
+  begin: id => { const d = foeBy(id).deck; S.own = tally(d); S.deck = [...d]; save(); render(); scrollTo(0, 0); $('rules').showModal(); },
   build: () => { view = 'build'; render(); }, map: () => { view = 'map'; render(); }, art: () => { view = 'art'; note = ''; render(); },
   look: id => { $('viewBody').innerHTML = full(id); if (!$('view').open) $('view').showModal(); },
   pile: (z, p) => {
@@ -296,6 +303,7 @@ const DO = {
     if (ask.done(rs) && !(ask.opt && rs.length === 1)) return answer(rs);
     render();
   },
+  menu: i => answer(+i),
   done: () => answer(ask.got.map(i => ask.opts[i])), skip: () => answer(null), amount: () => answer(ask.v),
   sel: (z, s, i) => {
     s = +s; i = +i;
@@ -325,6 +333,7 @@ app.addEventListener('input', e => {
   if (e.target.id === 'q') { q = e.target.value; $('list').innerHTML = listView(); }
   if (e.target.id === 'kind') { kind = e.target.value; $('list').innerHTML = listView(); }
   if (e.target.id === 'use') { S.use = e.target.value; save(); render(); }
+  if (e.target.id === 'level') { S.level = +e.target.value; save(); }
   if (e.target.id === 'amt') { ask.v = +e.target.value; $('amtv').textContent = ask.v; }
 });
 // Chỉ lưu khi tới lượt bạn: tải lại giữa lượt máy sẽ quay về lúc bạn vừa ra lệnh

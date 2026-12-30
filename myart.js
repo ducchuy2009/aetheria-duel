@@ -2,7 +2,7 @@
 const MINE = {};
 const SLOTS = Object.values(C).map(c => ({ key: c.id, name: c.name, draw: () => art(c) }));
 const plain = s => s.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
-const slotFor = file => { const n = plain(file.replace(/\.[^.]+$/, '').replace(/\s*\(\d+\)$/, '')); return SLOTS.find(s => plain(s.key) === n || plain(s.name) === n); };
+const slotFor = file => { const n = plain(file.replace(/\.[^.]+$/, '').replace(/\s*\(\d+\)$/, '')); const old = Object.keys(ALIAS).find(k => plain(k) === n); return SLOTS.find(s => s.key === ALIAS[old] || plain(s.key) === n || plain(s.name) === n); };
 const artStore = (mode, fn) => new Promise((ok, no) => {
   const o = indexedDB.open('sigilhaven-art', 1);
   o.onupgradeneeded = () => o.result.createObjectStore('art');
@@ -16,7 +16,7 @@ const artStore = (mode, fn) => new Promise((ok, no) => {
 function useArt(key, blob) { if (MINE[key]) URL.revokeObjectURL(MINE[key]); MINE[key] = URL.createObjectURL(blob); }
 async function loadArt() {
   const all = await artStore('readonly', s => { const r = s.openCursor(), out = []; r.onsuccess = () => { const c = r.result; if (c) { out.push([c.key, c.value]); c.continue(); } }; return { result: out }; });
-  for (const [k, b] of all) useArt(k, b);
+  for (const [k, b] of all) useArt(ALIAS[k] || k, b);
 }
 // Thu nhỏ để ván đấu nhẹ; ảnh hỏng sẽ báo lỗi ở img.decode()
 async function shrink(file) {
@@ -40,4 +40,4 @@ async function importArt(files, key) {
   }
   return r;
 }
-async function dropArt(key) { await artStore('readwrite', s => s.delete(key)); URL.revokeObjectURL(MINE[key]); delete MINE[key]; }
+async function dropArt(key) { await artStore('readwrite', s => { for (const k in ALIAS) if (ALIAS[k] === key) s.delete(k); return s.delete(key); }); URL.revokeObjectURL(MINE[key]); delete MINE[key]; }

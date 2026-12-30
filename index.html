@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8"><title>Aetheria Duel</title>
-<meta name="claude:search" content="Game đấu bài theo lượt bằng tiếng Việt với 135 lá bài tranh anime: phù thuỷ, rồng, chiến binh Lưỡng Hà, gánh xiếc, hiệp sĩ Bàn Tròn và ba vị thần. Người chơi chọn bộ khởi đầu, xây bộ bài, đấu năm đối thủ máy, cược lá hiếm nhất rồi gặp trùm cuối. Có dung hợp, nghi thức, bẫy phản công, 4000 hoặc 8000 LP. Trading card duel game, deck builder.">
+<meta name="claude:search" content="Game đấu bài theo lượt bằng tiếng Việt với 152 lá bài tranh anime: phù thuỷ, rồng, chiến binh Lưỡng Hà, gánh xiếc, hiệp sĩ Bàn Tròn và ba vị thần. Người chơi chọn bộ khởi đầu, xây bộ bài, đấu năm đối thủ máy, cược lá hiếm nhất rồi gặp trùm cuối. Bộ đầu có bốn độ khó. Có dung hợp, nghi thức, bẫy phản công, 4000 hoặc 8000 LP. Trading card duel game, deck builder.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Playfair+Display:wght@800&display=swap">
 <style>
@@ -217,6 +217,7 @@ dialog{background:#141724;color:#eef0f7;border:1px solid #d6b15c;border-radius:1
 @keyframes fade{0%,100%{opacity:0}12%,78%{opacity:1}}@keyframes zoom{from{transform:scale(1.25)}}
 @media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}.num::after,.reveal{display:none}}
 @media(max-width:899px){.panel>.tcg{max-width:330px;width:100%;margin:auto}}
+.c-token{background:linear-gradient(155deg,#c2c8d4,#8f97a8 55%,#677082)}.c-token.mc em,.c-token.mc .lv{color:#1c160f;text-shadow:none}
 .mc s,u s{text-decoration:none}
 .side{padding:2px 7%!important}.stack{margin-bottom:var(--h);box-shadow:0 1px 0 #d6b15c,0 var(--h) 0 #8d7638,0 calc(var(--h) + 3px) 8px #000c}.stack img,.stack svg{flex:1;min-height:0;object-fit:cover}.stack{padding:2px;aspect-ratio:1/1.3;justify-content:flex-end}.stack i{width:100%;border-radius:3px}.stack[data-empty]{background:#1a1e3066;border:1px dashed #6b7290;box-shadow:none}
 .foehand{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:68px;padding:5px;margin-top:4px;background:none;border:2px solid transparent;border-radius:10px;position:relative}.foehand.hit{border-color:#58e6ff;box-shadow:0 0 16px #58e6ff;background:#58e6ff1f}
@@ -237,6 +238,8 @@ u{text-decoration:none;font-weight:700;font-size:14px;background:#0b1626;color:#
 <li>Lượt gồm Chính 1, Chiến đấu, Chính 2. Để tấn công: chạm quái thú của bạn, rồi chạm mục tiêu viền xanh. Sau khi đánh, sang Chính 2 để triệu hồi, úp bài hoặc dùng phép tiếp.</li>
 <li>Người đi trước không được tấn công ở lượt đầu.</li>
 <li>Bẫy úp trước, từ lượt sau mới lật được. Game sẽ hỏi bạn mỗi khi có lá đáp trả được.</li>
+<li><b>Phép nhanh</b> dùng được cả trong pha chiến đấu của bạn, và trong lượt đối thủ nếu đã úp từ trước. Phép và bẫy <b>liên tục</b> ở lại sân. Bẫy <b>phản công</b> chỉ bị chặn bởi bẫy phản công khác.</li>
+<li>Vài lá chặn được <b>hiệu ứng quái thú</b>. Hiệu ứng bị chặn thì không mất chi phí.</li>
 <li>Dung hợp và Nghi thức nằm ở bộ bài phụ, cần lá phép tương ứng để gọi ra. Thần không thể bị chọn làm mục tiêu.</li>
 <li><b>Luật cược:</b> thua thì mất lá hiếm nhất trong bộ của bạn (được bù một lá thường). Thắng thì lấy lá hiếm của đối thủ, thêm 3 lá, và được dùng cả bộ bài của họ. Thắng đủ năm bộ sẽ mở trận Tam Thần.</li>
 </ul><p>Viền vàng là lá đang dùng được. Viền xanh là lá có thể chọn.</p><form method="dialog"><button class="go" id="closeRules">Đã hiểu</button></form></dialog>
