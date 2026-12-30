@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Aetheria Duel</title>
+<meta name="claude:search" content="Game đấu bài theo lượt bằng tiếng Việt với 135 lá bài tranh anime: phù thuỷ, rồng, chiến binh Lưỡng Hà, gánh xiếc, hiệp sĩ Bàn Tròn và ba vị thần. Người chơi chọn bộ khởi đầu, xây bộ bài, đấu năm đối thủ máy, cược lá hiếm nhất rồi gặp trùm cuối. Có dung hợp, nghi thức, bẫy phản công, 4000 hoặc 8000 LP. Trading card duel game, deck builder.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Playfair+Display:wght@800&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:dark;font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;background:#0c0d14 radial-gradient(circle at 20% 0,#1d2038 0,#0c0d14 52%,#08090f 100%) fixed;color:#eef0f7;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1,h2,.num{font-family:"Playfair Display",Georgia,serif;font-weight:800;line-height:1.1}
+h1{font-size:clamp(34px,6vw,54px);color:#ffe7a6}h2{font-size:25px;color:#ffe7a6}
+#app{max-width:1240px;margin:auto;padding:16px}
+button,select,input{font:inherit;color:inherit;min-height:44px;border-radius:9px}
+button,.file{cursor:pointer;border:1px solid #4a5480;background:#1f2439;font-weight:600;padding:7px 14px}button:hover:not(:disabled){border-color:#f0c766}
+button.go,.file.go{background:linear-gradient(135deg,#f0c766,#c89128);color:#161106;border-color:#ffe39a}button:disabled{opacity:.42;cursor:not-allowed}
+:focus-visible,.file:focus-within{outline:3px solid #fff;outline-offset:2px}
+input,select{background:#0d101b;border:1px solid #4a5480;padding:6px 10px;font-size:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.sp{justify-content:space-between}header{padding-bottom:16px}
+.seg button[aria-pressed=true]{background:#f0c766;color:#161106}
+.foes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px;margin-top:16px}
+.foe{background:#141724;border:1px solid #2a3048;border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.foe .pic{position:relative}.foe .pic img{width:100%;aspect-ratio:4/3;object-fit:cover;object-position:50% 25%;display:block}
+.foe .in{padding:14px;display:flex;flex-direction:column;gap:8px;flex:1}.foe .in button{margin-top:auto}.foe small{color:#b4bdd6}
+.seal{position:absolute;right:10px;top:10px;background:#f0c766;color:#161106;border-radius:8px;padding:3px 10px;font-weight:700}
+.boss{border-color:#f0c766;box-shadow:0 0 30px #f0c76640}
+small{font-size:13.5px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* TCG Card Frame */
+.tcg {
+  border-radius: 12px;
+  padding: 7px;
+  box-shadow: 0 10px 24px rgba(0,0,0,.55);
+  cursor: pointer;
+  transition: transform .16s ease, box-shadow .16s ease;
+  position: relative;
+  overflow: hidden;
+  border: 2px solid #2b2216;
+  height: 100%;
+  display: flex;
+}
+.tcg:hover { transform: translateY(-4px) scale(1.015); box-shadow: 0 16px 32px rgba(0,0,0,.7); }
+.tcg .inner {
+  border-radius: 7px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  background: rgba(255,255,255,.16);
+  border: 1px solid rgba(255,255,255,.26);
+}
+/* 8 Frame styles */
+.c-normal { background: linear-gradient(155deg, #d7bc74, #b99344 55%, #9e7830); }
+.c-effect { background: linear-gradient(155deg, #ce7a3a, #a85622 55%, #843d14); }
+.c-ritual { background: linear-gradient(155deg, #5d84c4, #3d619e 55%, #2b477a); }
+.c-fusion { background: linear-gradient(155deg, #8b55a8, #6b3b88 55%, #4d2666); }
+.c-divine {
+  background: linear-gradient(145deg, #ffe399, #d49622 35%, #8c1f2c 72%, #f4c553);
+  border-color: #ffe8a3;
+  box-shadow: 0 0 22px rgba(244,197,83,.28), 0 12px 26px rgba(0,0,0,.62);
+}
+.c-spell { background: linear-gradient(155deg, #27947b, #146a57 55%, #0e4f41); }
+.c-field { background: linear-gradient(155deg, #2396a6, #126d7a 55%, #0d4f5a); }
+.c-trap { background: linear-gradient(155deg, #a63473, #7a1e52 55%, #59123b); }
+
+.np {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  background: linear-gradient(180deg, rgba(255,252,240,.92), rgba(235,224,198,.88));
+  border: 1px solid rgba(40,28,12,.38);
+  border-radius: 5px;
+  padding: 4px 6px;
+  min-height: 30px;
+}
+.np h3 {
+  font-size: .78rem;
+  font-weight: 800;
+  color: #1c160f;
+  line-height: 1.15;
+  flex: 1;
+}
+.orb {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid rgba(255,255,255,.85);
+  box-shadow: 0 2px 5px rgba(0,0,0,.35);
+}
+.orb svg { width: 15px; height: 15px; }
+.sb {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  min-height: 16px;
+  padding: 0 2px;
+}
+.pip {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ff823a, #c7280e);
+  border: 1px solid #ffd57a;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 1px 2px rgba(0,0,0,.45);
+}
+.st-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(12,18,22,.65);
+  color: #f4fffc;
+  font-size: .66rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.35);
+}
+.st-badge svg { width: 12px; height: 12px; }
+.art {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 4px;
+  overflow: hidden;
+  border: 2px solid #2b2319;
+  background: #0d1018;
+  box-shadow: inset 0 0 10px rgba(0,0,0,.45);
+}
+.art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tb {
+  background: linear-gradient(180deg, #faf3e0, #ecdfc2);
+  color: #1f1912;
+  border: 1.5px solid #493821;
+  border-radius: 4px;
+  padding: 5px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+}
+.tb .type {
+  font-size: .68rem;
+  font-weight: 800;
+  color: #3a2b17;
+  border-bottom: 1px solid rgba(73,56,33,.25);
+  padding-bottom: 2px;
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+}
+.tb .rar {
+  font-size: .62rem;
+  font-weight: 800;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: #3a2b17;
+  color: #ffe599;
+}
+.tb .desc {
+  font-size: .68rem;
+  line-height: 1.32;
+  color: #241d15;
+  flex: 1;
+}
+.tb .stats {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid rgba(73,56,33,.4);
+  padding-top: 2px;
+  margin-top: 2px;
+  font-size: .7rem;
+  font-weight: 800;
+  color: #17120c;
+}
+
+.tcg{cursor:default;height:auto;color:#1c160f}.tcg:hover{transform:none}.tcg .art img{width:100%}
+.np h3{font-size:15px}.tb .type{font-size:13px}.tb .desc{font-size:14px;line-height:1.42}.tb .stats{font-size:15px}.tb .rar,.st-badge{font-size:13px}
+.mc{position:relative;display:flex;flex-direction:column;padding:3px;border:1px solid #2b2216;border-radius:7px;min-height:0;width:100%;overflow:hidden;color:#1c160f;line-height:1.15;text-align:center;box-shadow:0 4px 12px #000a}
+.mc img{width:100%;aspect-ratio:1;object-fit:cover;display:block;border-radius:3px}
+.mc b{font-size:13px;height:33px;overflow:hidden;background:#faf3e0;border-radius:3px 3px 0 0;padding:2px 3px;font-weight:700}
+.mc i{font-style:normal;font-weight:700;font-size:13px;background:#14100bed;color:#fff;border-radius:0 0 3px 3px;padding:2px 0;white-space:nowrap}
+.mc i.up{color:#8dffb0}.mc i.dn{color:#ff9a8a}
+.mc.on{outline:3px solid #fff}.mc.ok{outline:2px solid #ffd76b;box-shadow:0 0 14px #ffd76b}.mc.hit{outline:3px solid #58e6ff;box-shadow:0 0 16px #58e6ff}
+.back{background:repeating-conic-gradient(#241a4a 0 15deg,#32256a 15deg 30deg);border:2px solid #d6b15c;aspect-ratio:1/1.18;justify-content:center;align-items:center;color:#ffe39a}.back svg{width:46%}
+.dim{opacity:.72}
+.duel{display:grid;gap:14px}@media(min-width:900px){.duel{grid-template-columns:minmax(0,1fr) 330px}}
+.board{border:1px solid #d6b15c;border-radius:16px;padding:12px;background:#10131f}
+.half{position:relative;border-radius:12px;padding:5px;isolation:isolate;overflow:hidden;border:1px solid #2a3048;margin:7px 0;background:radial-gradient(circle at 50% 50%,#262c4b,#121524)}
+.half>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;opacity:.5}
+.zone{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;margin:5px auto;max-width:610px}
+.slot{position:relative;border:1px solid #d6b15c66;border-radius:8px;display:grid;align-items:center;background:#0a0c1566;min-height:58px;padding:2px}
+.st .slot{padding:2px 9%}.mon .slot{min-height:92px}.def .mc{transform:rotate(-8deg) scale(.92)}
+.slot>small{text-align:center;color:#c3cbe2;font-size:13px;line-height:1.2}
+.who{display:flex;align-items:center;gap:10px}.who>img{width:52px;height:52px;object-fit:cover;border:2px solid #d6b15c;border-radius:10px}.who>div{flex:1}
+.bar{height:8px;background:#000;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#e2563a,#ffcf6b)}
+.num{font-size:29px;position:relative;font-variant-numeric:lining-nums}
+.hand{display:flex;gap:9px;overflow-x:auto;padding:10px 4px}.hand .mc{flex:0 0 98px}
+.panel{background:#141724;border:1px solid #2a3048;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px;align-self:start}
+.hint{background:#f0c766;color:#161106;border-radius:9px;padding:8px 11px;font-weight:600}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px;max-height:52vh;overflow:auto;padding:4px}.opts small{display:block;text-align:center;font-size:13px;color:#c3cbe2}
+.log{font-size:14px;max-height:170px;overflow:auto;border-top:1px solid #2a3048;padding-top:8px;color:#c3cbe2}
+.build{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px;margin-top:14px}
+.it{display:grid;grid-template-columns:104px 1fr;gap:12px;background:#141724;border:1px solid #2a3048;border-radius:12px;padding:10px;font-size:14px}.it img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}
+.it.in{border-color:#f0c766;background:#23223a}.it .row{margin-top:8px;gap:8px}.it button:not(.wide){width:44px;padding:0}.look{border:0;background:none;padding:0;width:100%!important}
+.file{position:relative;display:inline-flex;align-items:center;min-height:44px;border-radius:9px}.file input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}#note{margin-top:10px;font-weight:600;overflow-wrap:anywhere}
+dialog{background:#141724;color:#eef0f7;border:1px solid #d6b15c;border-radius:16px;max-width:640px;width:calc(100% - 28px);padding:20px}dialog::backdrop{background:#05060bd9}dialog li{margin:6px 0}dialog form{margin-top:14px}#view .tcg{max-width:330px;margin:auto}
+.num.down::after,.num.up::after{content:attr(data-d);position:absolute;right:0;top:0;color:#ff7a5c;animation:float 1.1s forwards}.num.up::after{color:#8dffb0}@keyframes float{to{transform:translate(-90px,-8px);opacity:0}}
+.enter .mc{animation:enter .45s ease-out}@keyframes enter{0%{transform:scale(1.8);opacity:0;filter:brightness(4)}60%{filter:brightness(2)}}
+.enter::after,.burst::after{content:"";position:absolute;inset:-14px;border-radius:50%;pointer-events:none;background:radial-gradient(#fff,#ffd76b 30%,transparent 68%);animation:boom .5s forwards}.burst::after{background:radial-gradient(#fff,#ff5b3d 32%,transparent 68%)}@keyframes boom{0%{transform:scale(.3)}100%{transform:scale(1.7);opacity:0}}
+.reveal{position:fixed;inset:0;z-index:9;pointer-events:none;display:grid;place-items:center;background:#05060bcc;animation:fade 1.5s forwards}.reveal.fast{animation-duration:1s;background:#05060b99}
+.reveal .tcg{width:min(76vw,300px)}.reveal>div>img{width:min(88vw,560px);max-height:78vh;object-fit:cover;border-radius:18px;border:3px solid #f0c766;display:block;animation:zoom 1.5s ease-out}.reveal h2{font-size:clamp(26px,5vw,46px);text-align:center;margin-top:10px}
+@keyframes fade{0%,100%{opacity:0}12%,78%{opacity:1}}@keyframes zoom{from{transform:scale(1.25)}}
+@media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}.num::after,.reveal{display:none}}
+@media(max-width:899px){.panel>.tcg{max-width:330px;width:100%;margin:auto}}
+.mc s,u s{text-decoration:none}
+.side{padding:2px 7%!important}.stack{margin-bottom:var(--h);box-shadow:0 1px 0 #d6b15c,0 var(--h) 0 #8d7638,0 calc(var(--h) + 3px) 8px #000c}.stack img,.stack svg{flex:1;min-height:0;object-fit:cover}.stack{padding:2px;aspect-ratio:1/1.3;justify-content:flex-end}.stack i{width:100%;border-radius:3px}.stack[data-empty]{background:#1a1e3066;border:1px dashed #6b7290;box-shadow:none}
+.foehand{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:68px;padding:5px;margin-top:4px;background:none;border:2px solid transparent;border-radius:10px;position:relative}.foehand.hit{border-color:#58e6ff;box-shadow:0 0 16px #58e6ff;background:#58e6ff1f}
+.fan{display:flex;justify-content:center}.fan .back{width:42px;flex:none;aspect-ratio:1/1.35;padding:2px;margin-left:calc(-1px * max(0,var(--n) - 5) * 3)}.fan .back:first-child{margin-left:0}
+u{text-decoration:none;font-weight:700;font-size:14px;background:#0b1626;color:#fff;border:1px solid #58e6ff;border-radius:7px;padding:2px 6px;white-space:nowrap}u.win{color:#8dffb0}u.lose{color:#ffa596}.slot u{position:absolute;left:50%;top:4px;transform:translateX(-50%);pointer-events:none;z-index:2;font-size:13px}
+.phases{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.phases button{padding:6px 2px}.phases [aria-current]{opacity:1;border-color:#58e6ff;color:#8ff0ff;box-shadow:inset 0 -4px 0 #58e6ff}
+.fc{margin:0;padding-left:18px;font-size:14px}
+.mc:has(b){padding:5px}.mc .lv{display:flex;align-items:center;justify-content:flex-end;gap:3px;height:24px;font-size:15px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000}.mc .lv .orb{width:20px;height:20px;min-width:20px;margin-right:auto;background:#0006}.mc .lv .orb svg{width:13px;height:13px}
+.mc em{font-style:normal;font-size:13px;font-weight:700;color:#fff;padding:2px 0;white-space:nowrap}.c-normal.mc em,.c-normal.mc .lv{color:#1c160f;text-shadow:none}
+.hand .mc.ok{outline-offset:3px}.hand{gap:13px;padding:10px 8px}.it{align-items:start}
+@media(max-width:560px){.mc s,u s{display:none}.zone .mc i{letter-spacing:-.6px}.stack i{white-space:normal;line-height:1.05}.foehand{gap:8px}.fan .back{width:36px;margin-left:calc(-1px * max(0,var(--n) - 4) * 4)}.foehand u{font-size:13px;flex:none}.board{padding:7px}.zone{gap:4px}.mon .slot{min-height:70px}.slot{min-height:46px}.zone .mc{padding:2px}.log{max-height:80px}.half{padding:3px}.slot u{font-size:13px;padding:1px 3px}.slot u.lose,.slot u.win{letter-spacing:-.3px}.phases button{font-size:14px}.side{padding:1px!important}}
+</style></head><body>
+<div id="app"><h1>Aetheria Duel</h1></div>
+<dialog id="rules"><h2>Cách chơi trong một phút</h2><ul>
+<li>Hạ LP đối thủ về 0, hoặc để họ hết bài khi phải rút.</li>
+<li>Mỗi lượt rút 1 lá và triệu hồi hoặc úp <b>1 quái thú</b>. Cấp 1–4 ra thẳng, cấp 5–6 cần 1 vật tế, cấp 7 trở lên cần 2, Thần cần 3. Triệu hồi đặc biệt thì không giới hạn.</li>
+<li>Thế công so ATK với ATK, bên thấp bị phá và mất phần chênh lệch. Đánh vào thế thủ thì so với DEF.</li>
+<li>Lượt gồm Chính 1, Chiến đấu, Chính 2. Để tấn công: chạm quái thú của bạn, rồi chạm mục tiêu viền xanh. Sau khi đánh, sang Chính 2 để triệu hồi, úp bài hoặc dùng phép tiếp.</li>
+<li>Người đi trước không được tấn công ở lượt đầu.</li>
+<li>Bẫy úp trước, từ lượt sau mới lật được. Game sẽ hỏi bạn mỗi khi có lá đáp trả được.</li>
+<li>Dung hợp và Nghi thức nằm ở bộ bài phụ, cần lá phép tương ứng để gọi ra. Thần không thể bị chọn làm mục tiêu.</li>
+<li><b>Luật cược:</b> thua thì mất lá hiếm nhất trong bộ của bạn (được bù một lá thường). Thắng thì lấy lá hiếm của đối thủ, thêm 3 lá, và được dùng cả bộ bài của họ. Thắng đủ năm bộ sẽ mở trận Tam Thần.</li>
+</ul><p>Viền vàng là lá đang dùng được. Viền xanh là lá có thể chọn.</p><form method="dialog"><button class="go" id="closeRules">Đã hiểu</button></form></dialog>
+<dialog id="view"><div id="viewBody"></div><form method="dialog"><button>Đóng</button></form></dialog>
+<script src="cards.js"></script><script src="engine.js"></script><script src="art.js"></script><script src="myart.js"></script><script src="app.js"></script>
+</body></html>
