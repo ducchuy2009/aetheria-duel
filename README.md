@@ -2,7 +2,7 @@
 
 Game đấu bài theo lượt chạy ngay trong trình duyệt, với 135 lá bài tự thiết kế, 5 bộ bài và trận trùm Tam Thần.
 
-**Chơi trên web:** https://ducchuy2009.github.io/aetheria-duel/ (cần bật GitHub Pages: Settings → Pages → Deploy from a branch → `main`, thư mục `/ (root)`)
+**Chơi trên web:** https://ducchuy2009.github.io/aetheria-duel/
 
 **Chơi trên máy:** tải repo về rồi mở `index.html`. Không cần cài đặt gì.
 
