@@ -26,6 +26,7 @@ const legal = () => mainOf(S.deck) >= MIN && mainOf(S.deck) <= MAX;
 const safe = s => s.replace(/[&"<>]/g, x => `&#${x.charCodeAt(0)};`);
 const btn = (a, t, cls = '', off = false, more = '') => `<button data-a="${a}" class="${cls}" ${off ? 'disabled' : ''} ${more}>${t}</button>`;
 
+const ANTE = false; // tạm tắt phạt mất bài khi thua; đổi thành true để bật lại (nhớ sửa mục Luật cược trong index.html)
 // Chia thưởng/phạt cược đúng một lần khi trận kết thúc
 function settle() {
   const G = S.G; if (!G || G.over === null || S.result) return;
@@ -36,7 +37,8 @@ function settle() {
     for (const id of shuffle([...foeDeck(), ...RAW.filter(c => c.reserve && c.deck === f.id).map(c => c.id)])) if (got.length < 4 && !C[id].god && space(id)) got.push(gain(id));
     const first = !S.wins.includes(f.id); if (first) S.wins.push(f.id);
     S.result = { win: true, text: (got.length ? `Bạn nhận: ${got.join(', ')}. ` : 'Bạn đã có đủ bài của người này. ') + (first ? `Giờ bạn dùng được cả bộ bài của ${f.name}.` : '') };
-  } else if (!S.deck.length) S.result = { win: false, text: 'Bộ của bạn đang trống nên không mất lá nào.' };
+  } else if (!ANTE) S.result = { win: false, text: 'Bộ bài của bạn vẫn giữ nguyên.' };
+  else if (!S.deck.length) S.result = { win: false, text: 'Bộ của bạn đang trống nên không mất lá nào.' };
   else {
     const lost = byRank(S.deck)[0];
     S.deck.splice(S.deck.indexOf(lost), 1); if (!--S.own[lost]) delete S.own[lost];
@@ -59,7 +61,7 @@ function mapView() {
   <div class="row">${btn('build', 'Xây bộ bài')}${btn('art', 'Ảnh của tôi')}${btn('rules', 'Luật chơi')}</div></header>
   <div class="row"><span>LP khởi đầu</span><span class="seg row">${[4000, 8000].map(x => btn('lp:' + x, x, '', false, `aria-pressed="${S.lp === x}"`)).join('')}</span>
   <label class="row">Bộ bài dùng <select id="use"><option value="mine">Bộ của tôi (${n} lá)</option>${FOES.filter(f => S.wins.includes(f.id)).map(f => `<option value="${f.id}" ${S.use === f.id ? 'selected' : ''}>Bộ của ${f.name}</option>`).join('')}</select></label></div>
-  <p style="margin-top:10px">${ok ? S.deck.length ? `Lá bạn đang đặt cược: <b>${C[byRank(S.deck)[0]].name}</b>` : '' : `Bộ bài chính cần ${MIN}–${MAX} lá, đang có ${n}. Hãy vào Xây bộ bài.`}</p>
+  <p style="margin-top:10px">${ok ? ANTE && S.deck.length ? `Lá bạn đang đặt cược: <b>${C[byRank(S.deck)[0]].name}</b>` : '' : `Bộ bài chính cần ${MIN}–${MAX} lá, đang có ${n}. Hãy vào Xây bộ bài.`}</p>
   <main class="foes">${FOES.map(f => {
     const lock = f.boss && won < FOES.length - 1, done = S.wins.includes(f.id);
     return `<article class="foe ${f.boss ? 'boss' : ''}"><div class="pic">${art(C[f.lead])}${done ? '<span class="seal">Đã thắng</span>' : ''}</div>
