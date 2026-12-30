@@ -117,10 +117,10 @@ function tag(i, j) {
   if (x > y) return [atkPos || MON[S.G.p[0].mon[i].id]?.pierce ? `<s>Phá </s>−${x - y}` : 'Phá', 'win'];
   return x < y ? [`<s>Bạn </s>−${y - x}`, 'lose'] : [atkPos && x ? 'Hoà' : '0', ''];
 }
-const stack = (n, a, label, face = '') => `<button class="mc back stack" data-a="${a}" aria-label="${label}: ${n} lá" style="--h:${Math.min(5, Math.ceil(n / 10))}px" ${n ? '' : 'data-empty'}>${n ? face || SIGIL : ''}<i>${label} ${n}</i></button>`;
+const stack = (n, a, label, face = '', cls = '') => `<button class="mc back stack ${cls}" data-a="${a}" aria-label="${label}: ${n} lá" style="--h:${Math.min(5, Math.ceil(n / 10))}px" ${n ? '' : 'data-empty'}>${n ? face || SIGIL : ''}<i>${label} ${n}</i></button>`;
 function pileSlot(p, z) {
   const s = S.G.p[p], top = s.grave[s.grave.length - 1];
-  return `<div class="slot side">${z === 'grave' ? stack(s.grave.length, `pile:grave:${p}`, 'Mộ', top && art(C[top]))
+  return `<div class="slot side">${z === 'grave' ? stack(s.grave.length, `pile:grave:${p}`, 'Mộ', top && art(C[top]), !p && todo().some(a => a.z === 'grave') ? 'ok' : '')
     : z === 'extra' ? stack(s.extra.length, `pile:extra:${p}`, 'Phụ') : z === 'deck' ? stack(s.deck.length, `pile:deck:${p}`, 'Bài')
     : s.field ? mini(s.field.id, `sel:field:${p}:0`, { cls: mark('field', p, 0), name: false, foot: 'Sân' }) : '<small>Sân</small>'}</div>`;
 }
@@ -172,23 +172,49 @@ const WHERE = { hand: 'Trên tay', deck: 'Bộ bài', grave: 'Mộ', extra: 'B�
 function askView() {
   if (ask.menu) return `<p class="hint" role="status">${ask.text}</p>${ask.menu.map((t, i) => btn('menu:' + i, t, 'go')).join('')}`;
   if (ask.max) return `<p class="hint">Trả bao nhiêu LP? Mỗi LP đổi lấy 1 ATK.</p><label>LP trả: <b id="amtv">${ask.v}</b><br><input type="range" id="amt" min="100" max="${ask.max}" step="100" value="${ask.v}" style="width:100%"></label><div class="row">${btn('amount', 'Xác nhận', 'go')}${btn('skip', 'Thôi')}</div>`;
-  const known = r => r.up || r.s === 0 || r.z === 'grave', tip = ask.opts.length === 1 && known(ask.opts[0]) ? full(ask.opts[0].id) : '';
-  return `<p class="hint" role="status">${ask.text}</p><div class="row">${ask.done(ask.got.map(i => ask.opts[i])) ? btn('done', 'Xác nhận', 'go') : ''}${ask.opt ? btn('skip', 'Không') : ''}</div>
-  <div class="opts">${ask.opts.map((r, i) => `<div>${known(r) ? mini(r.id, 'opt:' + i, { cls: ask.got.includes(i) ? 'on' : 'hit', foot: foot(C[r.id]) }) : backCard('opt:' + i, ask.got.includes(i) ? 'on' : 'hit', 'Lá úp')}<small>${r.s ? 'Đối thủ' : WHERE[r.z]}</small></div>`).join('')}</div>${tip}`;
+  const one = ask.opts.length === 1 && known(ask.opts[0]), r = ask.opts[ask.got[ask.got.length - 1]];
+  if (onBoard()) return `<div class="hint" role="status"><span>${ask.text}</span>${popAt() ? '' : askButtons()}</div><div class="info">${r && known(r) ? full(r.id) : ''}</div>`;
+  return `<p class="hint" role="status">${ask.text}</p>${one ? full(ask.opts[0].id) : `<div class="opts">${ask.opts.map((r, i) => `<div>${known(r) ? mini(r.id, 'opt:' + i, { cls: ask.got.includes(i) ? 'on' : 'hit', foot: foot(C[r.id]) }) : backCard('opt:' + i, ask.got.includes(i) ? 'on' : 'hit', 'Lá úp')}<small>${r.s ? 'Đối thủ' : WHERE[r.z]}</small></div>`).join('')}</div>`}<div class="row acts">${one && !ask.got.length ? btn('opt:0', 'Chọn', 'go') : ''}${askButtons()}</div>`;
 }
-function selView(list) {
+const known = r => r.up || r.s === 0 || r.z === 'grave';
+// Mọi lựa chọn đều nằm trên bàn hoặc trên tay: chạm thẳng vào lá, không cần danh sách riêng
+const onBoard = () => !!ask && ask.opts.length > 0 && ask.opts.every(r => ['mon', 'st', 'field'].includes(r.z) || (r.z === 'hand' && !r.s));
+const askButtons = () => {
+  const rs = ask.got.map(i => ask.opts[i]);
+  return (ask.done(rs) ? btn('done', rs.length === 1 && ask.opt ? rs[0].s ? 'Chọn' : 'Dùng' : 'Xác nhận', 'go') : '') + (ask.opt ? btn('skip', 'Không dùng') : '');
+};
+// Lá đang có cụm nút đi kèm
+const popAt = () => ask ? ask.opt && onBoard() ? ask.opts[ask.got[ask.got.length - 1]] : null : sel;
+function popView(list) {
+  const r = popAt(); if (!r) return '';
+  const acts = ask ? askButtons() : list.map((a, k) => [a, k]).filter(([a]) => a.z === r.z && a.i === r.i && !r.s).map(([a, k]) => btn('act:' + k, a.label, a.kind === 'fx' || a.kind === 'summon' ? 'go' : '')).join('');
+  const look = !ask || known(r) ? btn(`peek:${r.z}:${r.s}:${r.i}`, 'Xem lá', 'peek') : '';
+  return `<div id="pop" role="group" aria-label="Dùng lá này" ${acts ? '' : 'class="bare"'}>${acts}${look}</div>`;
+}
+function placePop() {
+  const r = popAt(), pop = $('pop'), card = r && app.querySelector(`[data-a="sel:${r.z}:${r.s}:${r.i}"]`); if (!pop || !card) return;
+  const b = app.querySelector('.board').getBoundingClientRect(), c = card.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+  const under = attacker() >= 0 || c.top - b.top < h + 8; // đang chọn mục tiêu thì không che quái thú đối thủ
+  pop.style.left = Math.max(4, Math.min(b.width - w - 6, c.left - b.left + c.width / 2 - w / 2)) + 'px';
+  pop.style.top = (under ? c.bottom - b.top + 6 : c.top - b.top - h - 8) + 'px';
+}
+const cardAt = (z, s, i) => z === 'field' ? S.G.p[s].field : S.G.p[s][z][i];
+function peek(z, s, i) {
+  const x = cardAt(z, s, i); if (!x || (s && !x.up)) return;
+  $('viewBody').innerHTML = full(x.id || x, z === 'mon' && stat(S.G, s, x)); $('view').showModal();
+}
+function selView() {
   if (!sel) return '';
-  const G = S.G, { z, s, i } = sel, x = z === 'field' ? G.p[s].field : G.p[s][z][i]; if (!x) return '';
-  const id = x.id || x; if (s && z !== 'grave' && z !== 'field' && !x.up) return '<p>Lá đang úp. Chưa biết là lá nào.</p>';
-  const out = s ? [] : list.map((a, k) => [a, k]).filter(([a]) => a.z === z && a.i === i).map(([a, k]) => btn('act:' + k, a.label, a.kind === 'fx' || a.kind === 'summon' ? 'go' : ''));
-  const fc = z === 'mon' && !s && attacker() === i ? `<ul class="fc">${targets(G, 0, i).map(j => `<li>${forecast(i, j)}</li>`).join('')}</ul>` : '';
-  return `${fc}<div class="row">${out.join('')}</div>${full(id, z === 'mon' && stat(G, s, x))}`;
+  const { z, s, i } = sel, x = cardAt(z, s, i); if (!x) return '';
+  if (s && !x.up) return '<p>Lá đang úp. Chưa biết là lá nào.</p>';
+  const fc = attacker() >= 0 ? `<ul class="fc">${targets(S.G, 0, i).map(j => `<li>${forecast(i, j)}</li>`).join('')}</ul>` : '';
+  return fc + full(x.id || x, z === 'mon' && stat(S.G, s, x));
 }
 function panel(list) {
   if (S.result) return `<h2>${S.result.win ? 'Bạn thắng!' : 'Bạn thua'}</h2><p>${S.result.text}</p><div class="row">${btn('leave', 'Về bản đồ', 'go')}${btn('again', 'Đấu lại', '', S.use === 'mine' && !legal())}</div>`;
   if (ask) return askView();
   const g = list.map((a, k) => [a, k]).filter(([a]) => a.z === 'grave').map(([a, k]) => btn('act:' + k, a.label));
-  return `<p class="hint" role="status">${hint(list)}</p>${selView(list)}${g.length ? `<div class="row">${g.join('')}</div>` : ''}`;
+  return `<p class="hint" role="status">${hint(list)}</p><div class="info">${selView()}</div>${g.length ? `<div class="row">${g.join('')}</div>` : ''}`;
 }
 // Thanh lượt: bước hiện tại sáng lên, bước đi tiếp được thì bấm được
 function phases(can) {
@@ -201,8 +227,8 @@ function duelView() {
   const G = S.G, list = todo(), can = mine();
   return `<div class="duel"><section class="board" aria-label="Bàn đấu">${who(1)}${half(1, stZone(1, []) + monZone(1, []))}${phases(can)}${half(0, monZone(0, list) + stZone(0, list))}${who(0)}
   <div class="hand" id="hand">${G.p[0].hand.map((id, h) => mini(id, `sel:hand:0:${h}`, { foot: foot(C[id]), cls: mark('hand', 0, h, list.some(a => a.z === 'hand' && a.i === h)) })).join('')}</div>
-  <div class="row">${btn('rules', 'Luật')}${btn('quit', quit ? 'Bấm lại để chịu thua' : 'Bỏ cuộc', '', !can)}</div></section>
-  <aside class="panel" id="panel">${panel(list)}<div class="log" aria-label="Diễn biến">${G.log.slice(-14).reverse().map(x => `<div>${x}</div>`).join('')}</div></aside></div>`;
+  <div class="row">${btn('rules', 'Luật')}${btn('quit', quit ? 'Bấm lại để chịu thua' : 'Bỏ cuộc', '', !can)}</div>${popView(list)}</section>
+  <aside class="panel ${S.result || (ask && !onBoard()) ? 'sheet' : ''}" id="panel">${panel(list)}<div class="log" aria-label="Diễn biến">${G.log.slice(-14).reverse().map(x => `<div>${x}</div>`).join('')}</div></aside></div>`;
 }
 
 // So với lần vẽ trước để biết cái gì vừa đổi mà chạy hoạt ảnh
@@ -226,18 +252,25 @@ function reveal(html, ms) {
   const d = document.createElement('div'); d.className = 'reveal' + (ms < 1500 ? ' fast' : ''); d.setAttribute('aria-hidden', 'true');
   d.innerHTML = html; document.body.append(d); setTimeout(() => d.remove(), ms);
 }
+const small = matchMedia('(max-width:899px)');
+addEventListener('resize', () => S.G && placePop());
 function render() {
   const key = document.activeElement?.dataset?.a, x = $('hand')?.scrollLeft;
   app.innerHTML = S.G ? duelView() : view === 'art' ? artView() : !Object.keys(S.own).length ? startView() : view === 'build' ? buildView() : mapView();
   motion();
   if (x) $('hand')?.scrollTo(x, 0);
   if (key) [...app.querySelectorAll('[data-a]')].find(e => e.dataset.a === key)?.focus({ preventScroll: true });
-  if (S.G && innerWidth < 900) { if (attacker() >= 0) app.querySelector('.board').scrollIntoView({ block: 'start' }); else if (ask || S.result || sel) $('panel').scrollIntoView({ block: 'start' }); else if (busy) scrollTo(0, 0); }
+  if (!S.G) return;
+  const r = popAt() || (onBoard() && ask.opts[0]);
+  if (small.matches && attacker() >= 0) app.querySelector('.board').scrollIntoView({ block: 'start' });
+  else if (r) app.querySelector(`[data-a="sel:${r.z}:${r.s}:${r.i}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  else if (small.matches && busy && !ask) scrollTo(0, 0);
+  placePop(); $('hand').onscroll = placePop;
 }
 
 H.tick = async () => { render(); await wait(S.G.turn ? 700 : 420); };
 H.show = async (id, p) => { render(); if (!calm.matches) reveal(`<div>${full(id)}</div>`, 1000); await wait(p ? 1050 : 650); };
-H.pick = (opts, o) => new Promise(r => { sel = null; ask = { opts, ...o, got: [], r }; render(); });
+H.pick = (opts, o) => new Promise(r => { sel = null; ask = { opts, ...o, got: o.opt && opts.length === 1 && o.done([opts[0]]) ? [0] : [], r }; render(); });
 H.menu = (text, menu) => new Promise(r => { sel = null; ask = { text, menu, opts: [], got: [], r }; render(); });
 H.amount = max => new Promise(r => { sel = null; ask = { max, v: Math.min(500, max), opts: [], got: [], r }; render(); });
 H.strike = async (p, i, j) => {
@@ -261,7 +294,7 @@ function start(id) {
   save(); scrollTo(0, 0); act(() => startTurn(S.G));
 }
 function answer(v) { const { r } = ask; ask = null; render(); r(v); }
-function showCards(title, ids) { $('viewBody').innerHTML = `<h2>${title}</h2><div class="opts">${ids.map(id => mini(id, 'look:' + id, { foot: foot(C[id]) })).join('') || '<p>Trống.</p>'}</div>`; if (!$('view').open) $('view').showModal(); }
+function showCards(title, ids, under = () => '') { $('viewBody').innerHTML = `<h2>${title}</h2><div class="opts">${ids.map((id, k) => `<div>${mini(id, 'look:' + id, { foot: foot(C[id]) })}${under(k)}</div>`).join('') || '<p>Trống.</p>'}</div>`; if (!$('view').open) $('view').showModal(); }
 const DO = {
   rules: () => $('rules').showModal(),
   begin: id => { const d = foeBy(id).deck; S.own = tally(d); S.deck = [...d]; save(); render(); scrollTo(0, 0); $('rules').showModal(); },
@@ -269,7 +302,7 @@ const DO = {
   look: id => { $('viewBody').innerHTML = full(id); if (!$('view').open) $('view').showModal(); },
   pile: (z, p) => {
     const s = S.G.p[p], who = +p ? 'của đối thủ' : 'của bạn';
-    if (z === 'grave') return showCards(`Mộ ${who}`, [...s.grave].reverse());
+    if (z === 'grave') return showCards(`Mộ ${who}`, [...s.grave].reverse(), k => todo().map((a, n) => !+p && a.z === 'grave' && a.i === s.grave.length - 1 - k ? btn('act:' + n, 'Dùng', 'go') : '').join(''));
     if (z === 'extra' && !+p) return showCards('Bộ bài phụ của bạn', s.extra);
     $('viewBody').innerHTML = `<h2>${z === 'deck' ? 'Bộ bài' : 'Bộ bài phụ'} ${who}</h2><p>Còn ${s[z].length} lá, đang úp.</p>`; $('view').showModal();
   },
@@ -307,10 +340,13 @@ const DO = {
   done: () => answer(ask.got.map(i => ask.opts[i])), skip: () => answer(null), amount: () => answer(ask.v),
   sel: (z, s, i) => {
     s = +s; i = +i;
-    if (ask) { const o = optAt(z, s, i); return o >= 0 ? DO.opt(o) : undefined; }
+    if (ask) { const o = optAt(z, s, i); return o >= 0 ? DO.opt(o) : peek(z, s, i); }
+    // điện thoại: lá không có gì để dùng thì mở thông tin luôn
+    if (small.matches && !todo().some(a => !s && a.z === z && a.i === i) && !(z === 'mon' && !s && mine() && canAttack(S.G, 0, i))) { if (sel) { sel = null; render(); } return peek(z, s, i); }
     sel = sel?.z === z && sel.s === s && sel.i === i ? null : { z, s, i }; render();
   },
-  act: k => { const a = todo()[k]; if (a) act(a.run); },
+  peek: (z, s, i) => peek(z, +s, +i),
+  act: k => { $('view').close(); const a = todo()[k]; if (a) act(a.run); },
   hit: j => { const { i } = sel; act(() => attack(S.G, 0, i, +j)); },
   battle: () => { S.G.phase = 'battle'; sel = null; save(); render(); },
   main2: () => { S.G.phase = 'main2'; sel = null; save(); render(); },
@@ -318,7 +354,9 @@ const DO = {
   quit: () => { if (!quit) { quit = true; return render(); } act(async () => win(S.G, 1, 'Bạn bỏ cuộc.')); },
 };
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
+  const b = e.target.closest('[data-a]');
+  if (!b && sel && !ask && e.target.closest('.board') && !e.target.closest('#pop')) { sel = null; return render(); }
+  if (!b || b.disabled) return;
   const [a, ...r] = b.dataset.a.split(':'); DO[a](...r);
 });
 app.addEventListener('change', async e => {

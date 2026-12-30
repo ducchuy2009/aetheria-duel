@@ -217,6 +217,12 @@ dialog{background:#141724;color:#eef0f7;border:1px solid #d6b15c;border-radius:1
 @keyframes fade{0%,100%{opacity:0}12%,78%{opacity:1}}@keyframes zoom{from{transform:scale(1.25)}}
 @media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}.num::after,.reveal{display:none}}
 @media(max-width:899px){.panel>.tcg{max-width:330px;width:100%;margin:auto}}
+.board{position:relative;scroll-margin-top:84px}.board .mc{scroll-margin:84px 12px 12px}.info{display:grid;gap:10px}.info:empty{display:none}
+#pop{position:absolute;z-index:6;display:flex;flex-wrap:wrap;gap:6px;width:max-content;max-width:min(330px,calc(100% - 12px));padding:7px;border-radius:12px;background:#141724;border:1px solid #f0c766;box-shadow:0 10px 28px #000c}#pop button{min-height:44px;padding:8px 13px}
+div.hint{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+@media(min-width:900px){#pop .peek,#pop.bare{display:none}}
+@media(max-width:899px){.panel:not(.sheet){display:contents}.panel:not(.sheet)>.hint{order:-1;position:sticky;top:6px;z-index:7;min-height:64px;display:flex;align-items:center;margin:0}.panel:not(.sheet)>.info,.sheet .log{display:none}
+.sheet{position:fixed;inset:auto 0 0;z-index:8;max-height:82vh;overflow:auto;border:0;border-top:2px solid #f0c766;border-radius:18px 18px 0 0;padding-bottom:max(12px,env(safe-area-inset-bottom));box-shadow:0 -14px 40px #000d}.sheet .acts{position:sticky;bottom:0;background:#141724;padding:6px 0}.sheet>.tcg{max-width:270px}.duel:has(.sheet){padding-top:78px}}
 .c-token{background:linear-gradient(155deg,#c2c8d4,#8f97a8 55%,#677082)}.c-token.mc em,.c-token.mc .lv{color:#1c160f;text-shadow:none}
 .mc s,u s{text-decoration:none}
 .side{padding:2px 7%!important}.stack{margin-bottom:var(--h);box-shadow:0 1px 0 #d6b15c,0 var(--h) 0 #8d7638,0 calc(var(--h) + 3px) 8px #000c}.stack img,.stack svg{flex:1;min-height:0;object-fit:cover}.stack{padding:2px;aspect-ratio:1/1.3;justify-content:flex-end}.stack i{width:100%;border-radius:3px}.stack[data-empty]{background:#1a1e3066;border:1px dashed #6b7290;box-shadow:none}
